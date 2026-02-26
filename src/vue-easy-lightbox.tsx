@@ -353,6 +353,10 @@ export default defineComponent({
     }
 
     const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) {
+        e.preventDefault()
+      }
+
       if (
         status.loadError ||
         status.gesturing ||
