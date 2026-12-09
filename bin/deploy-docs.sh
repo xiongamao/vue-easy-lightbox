@@ -7,7 +7,7 @@ set -e
 yarn build:docs
 
 # navigate into the build output directory
-cd docs/docs/.vuepress/dist
+cd docs/site/.vuepress/dist
 
 git init -b main
 git add -A

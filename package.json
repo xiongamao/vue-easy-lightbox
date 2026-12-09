@@ -36,14 +36,14 @@
     "./sfc": "src/vue-easy-lightbox.vue"
   },
   "scripts": {
-    "dev:docs": "cd docs && pnpm dev",
+    "dev:docs": "cd docs/site && pnpm dev",
     "dev": "vite --host",
     "dev:bd-watch": "rollup -w -c build-scripts/rollup.watch.config.js",
     "clean": "rimraf ./dist && rimraf ./types",
     "build": "pnpm run clean && pnpm run build:bundle && pnpm run build:type",
     "build:bundle": "rollup -c build-scripts/rollup.config.js",
     "build:type": "tsc --emitDeclarationOnly --project ./tsconfig.build.json",
-    "build:docs": "cd docs && pnpm build",
+    "build:docs": "cd docs/site && pnpm build",
     "deploy:docs": "bash bin/deploy-docs.sh",
     "lint": "eslint --fix --ext .ts,.vue,.js,.tsx ./src",
     "prepare": "husky install",
