@@ -73,3 +73,9 @@ docs/site/.vuepress/dist
 docs/site/.vuepress/.temp
 docs/site/.vuepress/.cache
 
+# orca
+.worktrees
+
+docs/site/.vitepress/dist
+docs/site/.vitepress/.temp
+docs/site/.vitepress/.cache
