@@ -1,0 +1,81 @@
+# AGENTS.md
+
+Guidance for coding agents working in this repo.
+
+## What this is
+
+`vue-easy-lightbox` — a Vue 3 image lightbox component (zoom / drag / rotate / switch), published to npm as an ESM + CJS + UMD library. Pure frontend, no backend, no framework beyond Vue 3.
+
+- Entry: `src/index.ts` (bundlers) and `src/index.umd.ts` (UMD global `VueEasyLightbox`)
+- Main component: `src/vue-easy-lightbox.tsx` (single-file-ish TSX component, ~726 lines)
+- Package output: `dist/` (committed, release artifacts) and `types/` (generated, gitignored)
+
+## Commands
+
+Use `pnpm` (lockfile is `pnpm-lock.yaml`, packageManager `pnpm@7.4.0`).
+
+```bash
+pnpm install          # deps
+pnpm dev              # vite dev playground at :8888 (src/dev-entry/App*.vue)
+pnpm test             # vitest (watch by default; use `pnpm vitest run` for one-shot)
+pnpm lint             # eslint --fix on ./src only
+pnpm build            # clean + rollup bundle + tsc declaration emit
+pnpm build:bundle     # rollup bundles only (6 variants, see build-scripts/rollup.config.js)
+pnpm build:type       # tsc --emitDeclarationOnly -> ./types
+pnpm dev:docs         # VuePress site (docs/site/)
+```
+
+Run a single test file / case:
+
+```bash
+pnpm vitest run tests/index.test.ts
+pnpm vitest run -t "visible work"
+```
+
+## Architecture map
+
+| Path | Purpose |
+| --- | --- |
+| `src/vue-easy-lightbox.tsx` | The whole component: props, emits, state, mouse/touch/wheel handling, render function |
+| `src/components/*.tsx` | Small presentational pieces: `Toolbar`, `SvgIcon`, `ImgLoading`, `ImgOnError`, `ImgTitle`, `DefaultIcons` |
+| `src/utils/hooks.ts` | `useImage` (natural size / maxScale), `useMouse`, `useTouch`, `getDistance` gesture logic (wheel handling is inline in the component) |
+| `src/utils/index.ts` | DOM helpers (`on`/`off`, passive detection), type guards (`isArray`, `isString`, `isObject`, `notEmpty`) |
+| `src/utils/raf.ts` | rAF wrapper used by drag |
+| `src/composables/index.ts` | Public `useEasyLightbox({ imgs, initIndex })` -> `{ imgsRef, indexRef, visibleRef, show, onHide, changeIndex }` |
+| `src/constant/index.ts` | `prefixCls = 'vel'` — every DOM class is `vel-*` / `btn__*` |
+| `src/types/index.ts` | Public types (`Img`, `PropsImgs`, state interfaces) |
+| `src/styles/*.scss` | SCSS, imported by `src/styles/index.ts` (bundled into the JS except for `external-css` builds) |
+| `src/assets/svg/iconfont.js` | Inline SVG symbol sprite used by `SvgIcon` |
+| `src/dev-entry/` | Vite playground (default, setup, script-setup, custom-toolbar examples) |
+| `tests/` | Vitest + `@vue/test-utils` + `happy-dom` |
+| `docs/site/` | Existing VuePress site source, config, package.json, and lockfile. Locales are `zh/`, `pt-BR/`, and English at root |
+| `docs/notes/` | Current upgrade plan, concise research conclusions, and issue triage |
+| `demos/` | Standalone integration demos (nuxt, event-handler, local import) — not part of the build |
+| `build-scripts/` | Rollup config producing 6 bundles (esm/cjs/umd × inlined css / `external-css/`) |
+
+State model inside the component:
+
+- `imgWrapperState` (reactive): `scale`, `lastScale`, `rotateDeg`, `top`, `left`, `initX/Y`, `lastX/Y`, `touches`
+- `status` (reactive): `loading`, `loadError`, `dragging`, `gesturing`, `wheeling`
+- `imgList` computed normalizes `props.imgs` (`string | Img | (string|Img)[]`) into `Img[]`
+- `imgIndex` starts from `props.index`; index changes go through `changeIndex(newIndex, emitsCallback)` which resets transform, then emits `on-index-change` plus the specific `on-next`/`on-prev` events (skipped when hidden or index unchanged)
+- Rendered with `Teleport` (optional `teleport` prop) + `Transition`; `show`/`hide` is controlled by the `visible` prop — the component never mutates it, it emits `hide`
+
+## Conventions
+
+Prettier (`.prettierrc.cjs`): **no semicolons**, single quotes, 2 spaces, no trailing comma, 80 cols, `singleAttributePerLine` for templates. ESLint: no semicolons, kebab-case component tags in templates, `vue/attribute-hyphenation: never` (props stay camelCase in templates).
+
+Commits follow Conventional Commits and are enforced by commitlint (`commit-msg` hook, config-conventional, scope optional, e.g. `fix: unexpected body overflow unlock #147`). `lint-staged` runs `eslint --fix` + `prettier --write` on staged `src/**/*.{vue,js,ts,tsx}` via husky `pre-commit`.
+
+Other rules of the house:
+
+- Add user-facing props with an explicit `PropType` + `default` in the `props` block, and document them in `README.md` **and** `README-CN.md` (the props table).
+- Every new emit must be declared in the `emits` object (the repo uses typed emitter validators).
+- Keep DOM class names under the `vel-` prefix; use existing BEM-ish conventions (`vel-modal`, `btn__next`).
+- `dist/` is committed because releases ship prebuilt bundles — do not hand-edit it; regenerate with `pnpm build` only when doing a release.
+- `types/` is generated by `build:type` and gitignored.
+- Update `CHANGELOG.md` only as part of a release; feature/fix commits are the source of truth.
+
+## Testing notes
+
+Vitest config lives in `vite.config.ts` (`globals: true`, `happy-dom`, JSX transform mode `web`). Tests mount the real component and assert on `inst.emitted()` and DOM classes such as `.vel-modal`, `.btn__next`, `.btn__prev`; a `sleep` helper is in `tests/utils.ts`. Image loading cannot actually resolve in `happy-dom`, so tests use dummy URLs (`http://nothing.jpg/`) and assert on behavior not pixels.
