@@ -31,7 +31,7 @@ import {
   isArray,
   preventDefault
 } from './utils/index'
-import { useImage, useMouse, useTouch } from './utils/hooks'
+import { useImage, useModalFocus, useMouse, useTouch } from './utils/hooks'
 import { Img, IImgWrapperState, PropsImgs } from './types'
 
 function isImg(arg: Img): arg is Img {
@@ -132,6 +132,7 @@ export default defineComponent({
   },
   setup(props, { emit, slots }) {
     const { imgRef, imgState, setImgSize } = useImage()
+    const { modalRef, onModalKeydown } = useModalFocus()
     const imgIndex = ref(props.index)
     const lastBodyStyleOverflowY = ref('')
 
@@ -580,14 +581,15 @@ export default defineComponent({
       const isDisabled = !props.loop && imgIndex.value <= 0
 
       return (
-        <div
-          role="button"
-          aria-label="previous image button"
+        <button
+          type="button"
+          aria-label="Previous image"
+          aria-disabled={isDisabled}
           class={`btn__prev ${isDisabled ? 'disable' : ''}`}
           onClick={onPrev}
         >
           {props.rtl ? <SvgIcon type="next" /> : <SvgIcon type="prev" />}
-        </div>
+        </button>
       )
     }
 
@@ -604,14 +606,15 @@ export default defineComponent({
         !props.loop && imgIndex.value >= imgList.value.length - 1
 
       return (
-        <div
-          role="button"
-          aria-label="next image button"
+        <button
+          type="button"
+          aria-label="Next image"
+          aria-disabled={isDisabled}
           class={`btn__next ${isDisabled ? 'disable' : ''}`}
           onClick={onNext}
         >
           {props.rtl ? <SvgIcon type="prev" /> : <SvgIcon type="next" />}
-        </div>
+        </button>
       )
     }
 
@@ -621,14 +624,14 @@ export default defineComponent({
           close: closeModal
         })
       ) : (
-        <div
-          role="button"
-          aria-label="close image preview button"
+        <button
+          type="button"
+          aria-label="Close image preview"
           class={`btn__close`}
           onClick={closeModal}
         >
           <SvgIcon type="close" />
-        </div>
+        </button>
       )
     }
 
@@ -687,6 +690,14 @@ export default defineComponent({
 
       return (
         <div
+          ref={modalRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            currentImgTitle.value || currentImgAlt.value || 'Image preview'
+          }
+          tabindex={-1}
+          onKeydown={onModalKeydown}
           onTouchmove={preventDefault}
           class={[`${prefixCls}-modal`, props.rtl ? 'is-rtl' : '']}
           onClick={withModifiers(onMaskClick, ['self'])}

@@ -1,4 +1,4 @@
-import { reactive, ref } from 'vue'
+import { reactive, ref, shallowRef, watch } from 'vue'
 import { IImgState, IImgWrapperState, IStatus } from '../types'
 import { cancelRaf, raf } from './raf'
 
@@ -6,6 +6,61 @@ export function getDistance(p1: Touch, p2: Touch) {
   const x = p1.clientX - p2.clientX
   const y = p1.clientY - p2.clientY
   return Math.sqrt(x * x + y * y)
+}
+
+export const useModalFocus = () => {
+  const modalRef = shallowRef<HTMLDivElement | null>(null)
+
+  watch(modalRef, (modal, _, onCleanup) => {
+    if (!modal) return
+    const opener = document.activeElement
+    if (!modal.contains(opener)) {
+      const target =
+        modal.querySelector<HTMLElement>('button.btn__close') || modal
+      target.focus({ preventScroll: true })
+    }
+    onCleanup(() => {
+      const active = document.activeElement
+      if (
+        opener instanceof HTMLElement &&
+        opener.isConnected &&
+        (!active || modal.contains(active) || active === document.body)
+      ) {
+        opener.focus({ preventScroll: true })
+      }
+    })
+  })
+
+  const onModalKeydown = (event: KeyboardEvent) => {
+    const modal = modalRef.value
+    if (!modal || event.key !== 'Tab' || event.defaultPrevented) return
+
+    // Custom slots and the enabled toolbar actions can change while open.
+    const controls = Array.from(
+      modal.querySelectorAll<HTMLElement>(
+        'a[href],button,input,select,textarea,[tabindex],[contenteditable]'
+      )
+    ).filter(
+      (el) =>
+        el.tabIndex >= 0 &&
+        !el.matches(':disabled') &&
+        el.getClientRects().length &&
+        getComputedStyle(el).visibility !== 'hidden'
+    )
+    if (!controls.length) return
+    const first = controls[0]
+    const last = controls[controls.length - 1]
+    if (
+      event.target === modal ||
+      event.target === (event.shiftKey ? first : last)
+    ) {
+      event.preventDefault()
+      const target = event.shiftKey ? last : first
+      target.focus()
+    }
+  }
+
+  return { modalRef, onModalKeydown }
 }
 
 export const useImage = () => {
