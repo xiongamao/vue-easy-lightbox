@@ -18,11 +18,18 @@
     flex-shrink: 0;
     cursor: pointer;
     padding: 6px 10px;
+    border: 0;
+    font-family: inherit;
+    line-height: inherit;
     font-size: 20px;
     color: #fff;
     background-color: #2d2d2d;
     -webkit-tap-highlight-color: transparent;
-    outline: none;
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: -3px;
+    }
 
     &:hover,
     &:active {

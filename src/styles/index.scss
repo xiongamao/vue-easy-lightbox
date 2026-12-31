@@ -61,6 +61,11 @@
   .btn__next,
   .btn__close {
     user-select: none;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    font-family: inherit;
+    line-height: inherit;
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
@@ -70,7 +75,6 @@
     color: #fff;
     transition: 0.15s linear;
     -webkit-tap-highlight-color: transparent;
-    outline: none;
 
     &:hover {
       opacity: 1;
@@ -79,6 +83,18 @@
     &.disable:hover {
       cursor: default;
       opacity: 0.2;
+    }
+
+    &:focus-visible,
+    &.disable:focus-visible {
+      opacity: 1;
+      outline: 2px solid #fff;
+      outline-offset: 1px;
+      box-shadow: 0 0 0 4px #222;
+    }
+
+    &.disable:focus-visible svg {
+      opacity: 0.4;
     }
   }
 
